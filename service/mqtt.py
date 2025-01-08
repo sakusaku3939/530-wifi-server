@@ -1,4 +1,4 @@
-import paho.mqtt.client as mqtt  # type: ignore # MQTTのライブラリをインポート
+import paho.mqtt.client as mqtt
 
 host = "broker.emqx.io"
 port = 1883

@@ -5,7 +5,7 @@ import time
 topic = "530-citizen-test/mqtt-732435"
 
 
-def publish(client, topic, message):
+def publish(client, message):
     result = client.publish(topic, message)
 
     status = result[0]
@@ -21,12 +21,9 @@ def run():
     for i in range(5):
         data = f"Message {i}"
         timestamp = datetime.now().strftime("%Y/%m/%d %H:%M:%S")
+        message = f"{data},{timestamp}".encode("utf-8")
 
-        publish(
-            client,
-            topic,
-            f"{data},{timestamp}".encode("utf-8"),
-        )
+        publish(client, message)
         time.sleep(1)
 
 
