@@ -42,3 +42,7 @@ def run_publish():
     client.loop_start()
     publish(client)
     client.loop_stop()
+
+
+if __name__ == '__main__':
+    run_publish()
