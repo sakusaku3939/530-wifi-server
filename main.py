@@ -1,4 +1,4 @@
-from service.publisher import run_publish
+from service.publisher import run
 
 if __name__ == '__main__':
-    run_publish()
+    run()
