@@ -1,7 +1,8 @@
 paho-mqtt~=2.1.0
 fastapi~=0.115.6
 uvicorn[standard]
-sqlalchemy
+sqlalchemy~=2.0.37
 asyncpg
 psycopg2-binary
 python-dotenv
+pydantic~=2.10.5
