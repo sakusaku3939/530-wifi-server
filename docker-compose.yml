@@ -41,6 +41,8 @@ services:
       - fastapi
     networks:
       - default
+    profiles:
+      - production
 
 volumes:
   postgres_data:
