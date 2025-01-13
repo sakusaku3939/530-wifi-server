@@ -2,22 +2,22 @@ version: "3.9"
 
 services:
   fastapi:
+    container_name: 530-wifi-server
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: 530-wifi-server
     ports:
-      - "8000:8000"
+      - "8080:8000"
     volumes:
       - ./app:/app
     env_file:
       - .env
-    depends_on:
-      - postgres
+    networks:
+      - default
 
   postgres:
-    image: postgres:15
     container_name: postgres-db
+    image: postgres:15
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -27,6 +27,24 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - default
+
+  tunnel:
+    container_name: cloudflared
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    volumes:
+      - ./cloudflared:/etc/cloudflared
+    command: tunnel --config /etc/cloudflared/config.yml run
+    depends_on:
+      - fastapi
+    networks:
+      - default
 
 volumes:
   postgres_data:
+
+networks:
+  default:
+    driver: bridge
