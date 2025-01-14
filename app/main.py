@@ -1,9 +1,9 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, HTTPException
 from contextlib import asynccontextmanager
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 from app.core import log
 from app.repository import model, schemas, database
+from app.repository.database import get_db
+from app.service.wifi_location.wifi_location_service import WiFiLocationService
 
 
 @asynccontextmanager
@@ -24,37 +24,26 @@ async def root():
 
 
 @app.post("/wifi-locations/", response_model=schemas.WiFiLocation)
-def create_or_update_wifi_location(data: schemas.WiFiLocationCreate, db_session: Session = Depends(database.get_db)):
-    try:
-        with db_session.begin():  # トランザクション開始
-            # 既存エントリを検索
-            existing_location = db_session.query(model.WiFiLocation).filter(
-                model.WiFiLocation.hashed_bssid == data.hashed_bssid
-            ).with_for_update().first()  # ロックを取得
+def create_or_update_wifi_location():
+    data = schemas.WiFiLocationCreate(
+        hashed_bssid="hashed_bssid_example",
+        latitude=35.6895,
+        longitude=139.6917,
+        rssi=-50
+    )
 
-            if existing_location:
-                # 新しい RSSI が高い場合のみ更新
-                if data.rssi > existing_location.rssi:
-                    existing_location.latitude = data.latitude
-                    existing_location.longitude = data.longitude
-                    existing_location.rssi = data.rssi
-                return existing_location
+    db = next(get_db())
+    wifi_service = WiFiLocationService(db)
+    updated_location = wifi_service.update_wifi_location(data)
 
-            # 新規作成
-            new_location = model.WiFiLocation(
-                hashed_bssid=data.hashed_bssid,
-                latitude=data.latitude,
-                longitude=data.longitude,
-                rssi=data.rssi
-            )
-            db_session.add(new_location)
-            log.i(f"Database: Added new WiFi location: {new_location}")
-            return new_location
-    except IntegrityError:
-        db_session.rollback()
-        raise HTTPException(status_code=400, detail="Transaction failed due to integrity error")
+    if updated_location:
+        return updated_location
+    else:
+        return HTTPException(status_code=500, detail="Failed to update WiFi location")
 
 
 @app.get("/wifi-locations/", response_model=list[schemas.WiFiLocation])
-def get_wifi_locations(db_session: Session = Depends(database.get_db)):
-    return db_session.query(model.WiFiLocation).all()
+def get_wifi_locations():
+    db = next(get_db())
+    wifi_service = WiFiLocationService(db)
+    return wifi_service.get_all_wifi_locations()
