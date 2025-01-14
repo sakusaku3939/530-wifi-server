@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from app.core import log
-from app.repository import model
+from app.repository import models
 from sqlalchemy.exc import IntegrityError
 from app.repository import schemas
 from app.repository.schemas import WiFiLocation
@@ -12,7 +12,7 @@ class WiFiLocationService:
 
     def get_all_wifi_locations(self):
         """全ての WiFiLocation データを取得"""
-        locations = self.db.query(model.WiFiLocation).all()
+        locations = self.db.query(models.WiFiLocation).all()
         return [WiFiLocation.model_validate(location) for location in locations]
 
     def update_wifi_location(self, data: schemas.WiFiLocationCreate):
@@ -21,8 +21,8 @@ class WiFiLocationService:
         """
         try:
             with self.db.begin():  # トランザクション開始
-                existing_location = self.db.query(model.WiFiLocation).filter(
-                    model.WiFiLocation.hashed_bssid == data.hashed_bssid
+                existing_location = self.db.query(models.WiFiLocation).filter(
+                    models.WiFiLocation.hashed_bssid == data.hashed_bssid
                 ).with_for_update().first()
 
                 if existing_location:
@@ -53,3 +53,12 @@ class WiFiLocationService:
         except IntegrityError:
             self.db.rollback()
             return None
+
+    def reset_table(self):
+        """WiFiLocation テーブルを削除して再作成"""
+        models.WiFiLocation.__table__.drop(self.db.bind)
+        log.i("Database: Dropped WiFiLocation table")
+        self.db.commit()
+        models.Base.metadata.create_all(bind=self.db.bind)
+        log.i("Database: Created WiFiLocation table")
+        self.db.commit()

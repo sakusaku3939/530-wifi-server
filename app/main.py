@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from contextlib import asynccontextmanager
 from app.core import log
-from app.repository import model, schemas, database
+from app.repository import models, schemas, database
 from app.repository.database import get_db
 from app.service.wifi_location.wifi_location_service import WiFiLocationService
 
@@ -10,7 +10,7 @@ from app.service.wifi_location.wifi_location_service import WiFiLocationService
 async def lifespan(app: FastAPI):
     log.i("on_startup")
     with database.engine.connect():
-        model.Base.metadata.create_all(bind=database.engine)
+        models.Base.metadata.create_all(bind=database.engine)
     yield
     log.i("on_shutdown")
 
