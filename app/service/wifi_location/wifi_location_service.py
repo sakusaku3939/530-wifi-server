@@ -2,7 +2,6 @@ from sqlalchemy.orm import Session
 from app.core import log
 from app.repository import model
 from sqlalchemy.exc import IntegrityError
-
 from app.repository import schemas
 from app.repository.schemas import WiFiLocation
 
