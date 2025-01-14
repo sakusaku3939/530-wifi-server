@@ -2,9 +2,8 @@ from fastapi import FastAPI, Depends, HTTPException
 from contextlib import asynccontextmanager
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-
-from helper import log
-from db import model, schemas, database
+from app.core import log
+from app.repository import model, schemas, database
 
 
 @asynccontextmanager
@@ -22,12 +21,6 @@ app = FastAPI(lifespan=lifespan)
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
-
-
-def lifespan(app: FastAPI):
-    with database.engine.connect():
-        model.Base.metadata.create_all(bind=database.engine)
-    yield
 
 
 @app.post("/wifi-locations/", response_model=schemas.WiFiLocation)

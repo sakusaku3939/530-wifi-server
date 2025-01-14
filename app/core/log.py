@@ -7,3 +7,7 @@ logger.setLevel("INFO")
 
 def i(text: str):
     logger.info(text)
+
+
+def e(text: str):
+    logger.error(text)
