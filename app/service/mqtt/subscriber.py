@@ -1,4 +1,4 @@
-from mqtt import host, port, connect_mqtt
+from mqtt_common import host, port, connect_mqtt
 
 topic = "530-citizen-test/mqtt-732435"
 
