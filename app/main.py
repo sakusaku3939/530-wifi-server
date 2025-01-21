@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from app.core import log
 from app.repository import models, schemas, database
 from app.repository.database import get_db
+from app.service.mqtt.subscriber import MQTTSubscriber
 from app.service.wifi_location.wifi_location_service import WiFiLocationService
 
 
@@ -11,8 +12,14 @@ async def lifespan(app: FastAPI):
     log.i("on_startup")
     with database.engine.connect():
         models.Base.metadata.create_all(bind=database.engine)
+
+    # MQTTサブスクライブ開始
+    mqtt = MQTTSubscriber()
+    mqtt.subscribe()
+
     yield
     log.i("on_shutdown")
+    mqtt.close()
 
 
 app = FastAPI(lifespan=lifespan)

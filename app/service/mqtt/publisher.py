@@ -1,4 +1,5 @@
 from mqtt_common import host, port, connect_mqtt
+from app.core import log
 from datetime import datetime
 import time
 
@@ -10,9 +11,9 @@ def publish(client, message):
 
     status = result[0]
     if status == 0:
-        print(f"Send `{message.decode()}` to topic `{topic}`")
+        log.i(f"Send `{message.decode()}` to topic `{topic}`")
     else:
-        print(f"Fails to send message to topic `{topic}`")
+        log.i(f"Fails to send message to topic `{topic}`")
 
 
 def run():
