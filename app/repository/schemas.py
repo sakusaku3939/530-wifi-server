@@ -5,7 +5,6 @@ class WiFiLocationBase(BaseModel):
     hashed_bssid: str
     latitude: float
     longitude: float
-    rssi: int
 
     model_config = ConfigDict(from_attributes=True)
 

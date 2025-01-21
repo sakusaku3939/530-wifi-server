@@ -26,6 +26,31 @@ def on_message(client, userdata, msg):
     message = msg.payload.decode()
     log.i(f"Received `{message}` from `{msg.topic}` topic")
 
+    # (latitude, longitude, hashed_bssid, hashed_bssid, ...) の形式のメッセージを受け取る
+    split_message = message.split(",")
+    latitude = float(split_message[0])
+    longitude = float(split_message[1])
+    data = []
+
+    for i in range(2, len(split_message)):
+        hashed_bssid = split_message[i]
+
+        data.append(schemas.WiFiLocationCreate(
+            hashed_bssid=hashed_bssid,
+            latitude=latitude,
+            longitude=longitude,
+        ))
+
+    # データベースの更新
+    db = next(get_db())
+    wifi_service = WiFiLocationService(db)
+    updated_location = wifi_service.update_wifi_locations(data)
+
+    if updated_location:
+        return updated_location
+    else:
+        log.e("Failed to DB update WiFi location")
+
 
 def connect_mqtt(host: str, port: int):
     """

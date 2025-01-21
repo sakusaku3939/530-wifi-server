@@ -9,4 +9,3 @@ class WiFiLocation(Base):
     hashed_bssid = Column(String, unique=True, index=True, nullable=False)
     latitude = Column(Float, nullable=False)
     longitude = Column(Float, nullable=False)
-    rssi = Column(Integer, nullable=False)

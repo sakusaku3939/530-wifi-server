@@ -15,43 +15,43 @@ class WiFiLocationService:
         locations = self.db.query(models.WiFiLocation).all()
         return [WiFiLocation.model_validate(location) for location in locations]
 
-    def update_wifi_location(self, data: schemas.WiFiLocationCreate):
+    def update_wifi_locations(self, data_list: list[schemas.WiFiLocationCreate]):
         """
-        WiFiLocation データを作成または更新
+        複数の WiFiLocation データを作成または更新
         """
         try:
-            with self.db.begin():  # トランザクション開始
-                existing_location = self.db.query(models.WiFiLocation).filter(
-                    models.WiFiLocation.hashed_bssid == data.hashed_bssid
-                ).with_for_update().first()
+            updated_locations = []
 
-                if existing_location:
-                    # 新しい RSSI が高い場合のみ更新
-                    if data.rssi > existing_location.rssi:
+            with self.db.begin():  # トランザクション開始
+                for data in data_list:
+                    existing_location = self.db.query(models.WiFiLocation).filter(
+                        models.WiFiLocation.hashed_bssid == data.hashed_bssid
+                    ).with_for_update().first()
+
+                    if existing_location:
                         existing_location.latitude = data.latitude
                         existing_location.longitude = data.longitude
-                        existing_location.rssi = data.rssi
                         log.i(f"Database: Updated WiFi location: {existing_location}")
                         self.db.flush()
-                        return WiFiLocation.model_validate(existing_location)
-                    else:
-                        log.i(
-                            f"Database: RSSI is not higher. No update performed. hashed_bssid: {existing_location.hashed_bssid}")
-                        return WiFiLocation.model_validate(existing_location)
 
-                new_location = model.WiFiLocation(
-                    hashed_bssid=data.hashed_bssid,
-                    latitude=data.latitude,
-                    longitude=data.longitude,
-                    rssi=data.rssi
-                )
-                self.db.add(new_location)
-                self.db.flush()
-                log.i(f"Database: Added new WiFi location: {new_location}")
-                return WiFiLocation.model_validate(new_location)
+                        updated_locations.append(WiFiLocation.model_validate(existing_location))
+                    else:
+                        new_location = models.WiFiLocation(
+                            hashed_bssid=data.hashed_bssid,
+                            latitude=data.latitude,
+                            longitude=data.longitude,
+                        )
+                        self.db.add(new_location)
+                        self.db.flush()
+                        log.i(f"Database: Added new WiFi location: {new_location}")
+
+                        updated_locations.append(WiFiLocation.model_validate(new_location))
+
+            return updated_locations  # 成功した全ての更新/追加されたデータを返す
 
         except IntegrityError:
             self.db.rollback()
+            log.e("Database: IntegrityError occurred. Rolled back transaction.")
             return None
 
     def reset_table(self):
