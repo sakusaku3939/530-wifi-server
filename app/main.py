@@ -3,6 +3,8 @@ from math import radians, sin, cos, sqrt, asin
 
 from fastapi import FastAPI, HTTPException
 from contextlib import asynccontextmanager
+from starlette.responses import JSONResponse
+
 from app.core import log
 from app.repository import models, schemas, database
 from app.repository.database import get_db
@@ -42,7 +44,7 @@ async def root():
     return {"message": "Hello World"}
 
 
-@app.get("/add-test-location/", response_model=schemas.WiFiLocation)
+@app.get("/add-test-location", response_model=schemas.WiFiLocation)
 def create_or_update_wifi_location():
     data = schemas.WiFiLocationCreate(
         hashed_bssid="hashed_bssid_example",
@@ -60,23 +62,23 @@ def create_or_update_wifi_location():
         return HTTPException(status_code=500, detail="Failed to update WiFi location")
 
 
-@app.get("/wifi-locations/", response_model=list[schemas.WiFiLocation])
+@app.get("/wifi-locations", response_model=list[schemas.WiFiLocation])
 def get_wifi_locations():
     db = next(get_db())
     wifi_service = WiFiLocationService(db)
     return wifi_service.get_all_wifi_locations()
 
 
-@app.post("/validate-address/")
+@app.post("/validate-address")
 def validate_address(query: schemas.WiFiLocationCreate):
     db = next(get_db())
     wifi_service = WiFiLocationService(db)
     data = wifi_service.get_wifi_location_by_bssid(query.hashed_bssid)
 
     if not data:
-        log.i(f"Data not found for {query.hashed_bssid} in DB")
         log.i("---Failed to validate address---")
-        return {"is_success": False, "exist_in_db": False, "meter": None}
+        log.i(f"Data not found for {query.hashed_bssid} in DB")
+        return JSONResponse({"error_code": "EW01", "error": "Data not found in DB"}, status_code=404)
 
     # 2点間の距離を計算して DISTANCE_THRESHOLD メートル以下であれば成功
     pos0 = (data.latitude, data.longitude)
@@ -87,10 +89,10 @@ def validate_address(query: schemas.WiFiLocationCreate):
 
     if distance <= DISTANCE_THRESHOLD:
         log.i("---Success to validate address---")
-        return {"is_success": True, "exist_in_db": True, "meters": distance}
+        return JSONResponse({"is_success": True, "meters": distance})
     else:
         log.i("---Failed to validate address---")
-        return {"is_success": False, "exist_in_db": True, "meters": distance}
+        return JSONResponse({"is_success": False, "meters": distance})
 
 
 def haversine_distance_meter(pos0, pos1):

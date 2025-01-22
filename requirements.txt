@@ -6,3 +6,4 @@ asyncpg
 psycopg2-binary
 python-dotenv
 pydantic~=2.10.5
+starlette~=0.41.3
