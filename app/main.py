@@ -75,6 +75,7 @@ def validate_address(query: schemas.WiFiLocationCreate):
 
     if not data:
         log.i(f"Data not found for {query.hashed_bssid} in DB")
+        log.i("---Failed to validate address---")
         return {"is_success": False, "exist_in_db": False, "meter": None}
 
     # 2点間の距離を計算して DISTANCE_THRESHOLD メートル以下であれば成功
@@ -86,10 +87,10 @@ def validate_address(query: schemas.WiFiLocationCreate):
 
     if distance <= DISTANCE_THRESHOLD:
         log.i("---Success to validate address---")
-        return {"is_success": True, "exist_in_db": True, "meter": distance}
+        return {"is_success": True, "exist_in_db": True, "meters": distance}
     else:
         log.i("---Failed to validate address---")
-        return {"is_success": False, "exist_in_db": True, "meter": distance}
+        return {"is_success": False, "exist_in_db": True, "meters": distance}
 
 
 def haversine_distance_meter(pos0, pos1):
