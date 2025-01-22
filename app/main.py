@@ -1,4 +1,6 @@
 import threading
+from math import radians, sin, cos, sqrt, asin
+
 from fastapi import FastAPI, HTTPException
 from contextlib import asynccontextmanager
 from app.core import log
@@ -6,6 +8,8 @@ from app.repository import models, schemas, database
 from app.repository.database import get_db
 from app.service.mqtt.subscriber import MQTTSubscriber
 from app.service.wifi_location.wifi_location_service import WiFiLocationService
+
+DISTANCE_THRESHOLD = 30
 
 
 @asynccontextmanager
@@ -38,7 +42,7 @@ async def root():
     return {"message": "Hello World"}
 
 
-@app.get("/add-test-wifi/", response_model=schemas.WiFiLocation)
+@app.get("/add-test-location/", response_model=schemas.WiFiLocation)
 def create_or_update_wifi_location():
     data = schemas.WiFiLocationCreate(
         hashed_bssid="hashed_bssid_example",
@@ -61,3 +65,50 @@ def get_wifi_locations():
     db = next(get_db())
     wifi_service = WiFiLocationService(db)
     return wifi_service.get_all_wifi_locations()
+
+
+@app.post("/validate-address/")
+def validate_address(query: schemas.WiFiLocationCreate):
+    db = next(get_db())
+    wifi_service = WiFiLocationService(db)
+    data = wifi_service.get_wifi_location_by_bssid(query.hashed_bssid)
+
+    if not data:
+        log.i(f"Data not found for {query.hashed_bssid} in DB")
+        return {"is_success": False, "exist_in_db": False, "meter": None}
+
+    # 2点間の距離を計算して DISTANCE_THRESHOLD メートル以下であれば成功
+    pos0 = (data.latitude, data.longitude)
+    pos1 = (query.latitude, query.longitude)
+    distance = haversine_distance_meter(pos0, pos1)
+
+    log.i(f"Distance between {pos0} and {pos1} is {distance}m")
+
+    if distance <= DISTANCE_THRESHOLD:
+        log.i("---Success to validate address---")
+        return {"is_success": True, "exist_in_db": True, "meter": distance}
+    else:
+        log.i("---Failed to validate address---")
+        return {"is_success": False, "exist_in_db": True, "meter": distance}
+
+
+def haversine_distance_meter(pos0, pos1):
+    earth_radius_km = 6378.137
+
+    # 緯度経度を取得
+    lat1, lng1 = pos0
+    lat2, lng2 = pos1
+
+    # 緯度経度をラジアンに変換
+    phi1, phi2 = radians(lat1), radians(lat2)
+    lam1, lam2 = radians(lng1), radians(lng2)
+
+    # ハーバーサインを計算
+    delta_phi = phi2 - phi1
+    delta_lambda = lam2 - lam1
+    a = sin(delta_phi / 2.0) ** 2 + cos(phi1) * cos(phi2) * sin(delta_lambda / 2.0) ** 2
+    c = 2 * asin(sqrt(a))
+    distance_kilometer = earth_radius_km * c
+    distance_meter = distance_kilometer * 1000
+
+    return distance_meter

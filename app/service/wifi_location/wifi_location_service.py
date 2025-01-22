@@ -15,6 +15,13 @@ class WiFiLocationService:
         locations = self.db.query(models.WiFiLocation).all()
         return [WiFiLocation.model_validate(location) for location in locations]
 
+    def get_wifi_location_by_bssid(self, hashed_bssid: str):
+        """hashed_bssid に対応する WiFiLocation データを取得"""
+        location = self.db.query(models.WiFiLocation).filter(
+            models.WiFiLocation.hashed_bssid == hashed_bssid
+        ).first()
+        return WiFiLocation.model_validate(location) if location else None
+
     def update_wifi_locations(self, data_list: list[schemas.WiFiLocationCreate]):
         """
         複数の WiFiLocation データを作成または更新
