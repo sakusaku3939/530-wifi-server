@@ -74,6 +74,13 @@ def get_wifi_locations():
     return wifi_service.get_all_wifi_locations()
 
 
+@app.get("/wifi-locations/{collection_id}", response_model=list[schemas.WiFiLocation])
+def get_wifi_locations_by_collection_id(collection_id: int):
+    db = next(get_db())
+    wifi_service = WiFiLocationService(db)
+    return wifi_service.get_all_wifi_locations_by_collection_id(collection_id)
+
+
 @app.post("/validate-address", response_model=list[schemas.WiFiLocation])
 def validate_address(query: schemas.WiFiLocationBase):
     db = next(get_db())
