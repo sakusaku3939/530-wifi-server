@@ -11,9 +11,11 @@ class WiFiLocationBase(BaseModel):
 
 class WiFiLocationCreate(WiFiLocationBase):
     """新規作成用のスキーマ"""
+    collection_id: int
     pass
 
 
 class WiFiLocation(WiFiLocationBase):
     """データベースから取得するためのスキーマ"""
     id: int
+    collection_id: int

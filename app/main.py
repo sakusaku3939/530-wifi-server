@@ -6,12 +6,11 @@ from contextlib import asynccontextmanager
 from starlette.responses import JSONResponse
 
 from app.core import log
+from app.core.constants import COLLECTION_ID, DISTANCE_THRESHOLD
 from app.repository import models, schemas, database
 from app.repository.database import get_db
 from app.service.mqtt.subscriber import MQTTSubscriber
 from app.service.wifi_location.wifi_location_service import WiFiLocationService
-
-DISTANCE_THRESHOLD = 40
 
 
 @asynccontextmanager
@@ -50,6 +49,7 @@ def create_or_update_wifi_location():
         hashed_bssid="hashed_bssid_example",
         latitude=35.6895,
         longitude=139.6917,
+        collection_id=COLLECTION_ID,
     )
 
     db = next(get_db())
@@ -69,30 +69,40 @@ def get_wifi_locations():
     return wifi_service.get_all_wifi_locations()
 
 
-@app.post("/validate-address")
-def validate_address(query: schemas.WiFiLocationCreate):
+@app.post("/validate-address", response_model=list[schemas.WiFiLocation])
+def validate_address(query: schemas.WiFiLocationBase):
     db = next(get_db())
     wifi_service = WiFiLocationService(db)
     data = wifi_service.get_wifi_location_by_bssid(query.hashed_bssid)
 
     if not data:
         log.i("---Failed to validate address---")
-        log.i(f"Data not found for {query.hashed_bssid} in DB")
+        log.i(f"Collection ID is not found in DB")
         return JSONResponse({"error_code": "EW01", "error": "Data not found in DB"}, status_code=404)
 
     # 2点間の距離を計算して DISTANCE_THRESHOLD メートル以下であれば成功
-    pos0 = (data.latitude, data.longitude)
-    pos1 = (query.latitude, query.longitude)
-    distance = haversine_distance_meter(pos0, pos1)
+    results = []
+    for d in data:
+        if d is None:
+            log.i("---Failed to validate address---")
+            log.i(f"Data not found for {query.hashed_bssid} in DB")
+            results.append({"is_success": False, "meters": None, "collection_id": None})
+            continue
 
-    log.i(f"Distance between {pos0} and {pos1} is {distance}m")
+        pos0 = (query.latitude, query.longitude)
+        pos1 = (d.latitude, d.longitude)
+        distance = haversine_distance_meter(pos0, pos1)
 
-    if distance <= DISTANCE_THRESHOLD:
-        log.i("---Success to validate address---")
-        return JSONResponse({"is_success": True, "meters": distance})
-    else:
-        log.i("---Failed to validate address---")
-        return JSONResponse({"is_success": False, "meters": distance})
+        if distance <= DISTANCE_THRESHOLD:
+            log.i("---Success to validate address---")
+            results.append({"is_success": True, "meters": distance, "collection_id": d.collection_id})
+        else:
+            log.i("---Failed to validate address---")
+            results.append({"is_success": False, "meters": distance, "collection_id": d.collection_id})
+
+        log.i(f"Distance between {pos0} and {pos1} is {distance}m in collection_id {d.collection_id}")
+
+    return JSONResponse(results)
 
 
 def haversine_distance_meter(pos0, pos1):

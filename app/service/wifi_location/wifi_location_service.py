@@ -15,12 +15,37 @@ class WiFiLocationService:
         locations = self.db.query(models.WiFiLocation).all()
         return [WiFiLocation.model_validate(location) for location in locations]
 
+    def get_all_wifi_locations_by_collection_id(self, collection_id: int):
+        """指定された collection_id に対忋する全ての WiFiLocation データを取得"""
+        locations = self.db.query(models.WiFiLocation).filter(
+            models.WiFiLocation.collection_id == collection_id
+        ).all()
+        return [WiFiLocation.model_validate(location) for location in locations]
+
     def get_wifi_location_by_bssid(self, hashed_bssid: str):
         """hashed_bssid に対応する WiFiLocation データを取得"""
-        location = self.db.query(models.WiFiLocation).filter(
+        max_collection_id = self.db.query(
+            models.WiFiLocation.collection_id
+        ).order_by(models.WiFiLocation.collection_id.desc()).limit(1).scalar()
+
+        if max_collection_id is None:
+            return []
+
+        # hashed_bssid に該当するすべての WiFiLocation データを取得
+        locations = self.db.query(models.WiFiLocation).filter(
             models.WiFiLocation.hashed_bssid == hashed_bssid
-        ).first()
-        return WiFiLocation.model_validate(location) if location else None
+        ).all()
+
+        # すべてのcollection_idに対して取得し、存在しない場合はNoneを返す
+        results = []
+        for i in range(0, max_collection_id + 1):
+            location = next((loc for loc in locations if loc.collection_id == i), None)
+            if location:
+                results.append(WiFiLocation.model_validate(location))
+            else:
+                results.append(None)
+
+        return results
 
     def update_wifi_locations(self, data_list: list[schemas.WiFiLocationCreate]):
         """
@@ -32,6 +57,7 @@ class WiFiLocationService:
             with self.db.begin():  # トランザクション開始
                 for data in data_list:
                     existing_location = self.db.query(models.WiFiLocation).filter(
+                        models.WiFiLocation.collection_id == data.collection_id,
                         models.WiFiLocation.hashed_bssid == data.hashed_bssid
                     ).with_for_update().first()
 
@@ -47,12 +73,18 @@ class WiFiLocationService:
                             hashed_bssid=data.hashed_bssid,
                             latitude=data.latitude,
                             longitude=data.longitude,
+                            collection_id=data.collection_id,
                         )
-                        self.db.add(new_location)
-                        self.db.flush()
-                        log.i(f"Database: Added new WiFi location: {new_location}")
-
-                        updated_locations.append(WiFiLocation.model_validate(new_location))
+                        try:
+                            self.db.add(new_location)
+                            self.db.flush()
+                            self.db.refresh(new_location)
+                            log.i(f"Database: Added new WiFi location: {new_location}")
+                            updated_locations.append(WiFiLocation.model_validate(new_location))
+                        except IntegrityError as e:
+                            self.db.rollback()
+                            log.e(f"Database: IntegrityError occurred while adding new location. Error: {str(e)}")
+                            raise e
 
             return updated_locations  # 成功した全ての更新/追加されたデータを返す
 
@@ -69,3 +101,13 @@ class WiFiLocationService:
         models.Base.metadata.create_all(bind=self.db.bind)
         log.i("Database: Created WiFiLocation table")
         self.db.commit()
+
+    def delete_wifi_locations(self, collection_id: int):
+        """指定された collection_id に対応する WiFiLocation データを削除"""
+        with self.db.begin():
+            self.db.query(models.WiFiLocation).filter(
+                models.WiFiLocation.collection_id == collection_id
+            ).delete()
+            log.i(f"Database: Deleted WiFi locations with collection_id {collection_id}")
+            self.db.commit()
+            return True

@@ -1,6 +1,7 @@
 import paho.mqtt.client as mqtt
 
 from app.core import log
+from app.core.constants import COLLECTION_ID
 from app.repository import schemas
 from app.repository.database import get_db
 from app.service.wifi_location.wifi_location_service import WiFiLocationService
@@ -39,6 +40,7 @@ def on_message(client, userdata, msg):
             hashed_bssid=hashed_bssid,
             latitude=latitude,
             longitude=longitude,
+            collection_id=COLLECTION_ID
         ))
 
     # データベースの更新

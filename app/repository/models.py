@@ -6,6 +6,7 @@ class WiFiLocation(Base):
     __tablename__ = "wifi_locations"
 
     id = Column(Integer, primary_key=True, index=True)
-    hashed_bssid = Column(String, unique=True, index=True, nullable=False)
+    hashed_bssid = Column(String, index=True, nullable=False)
     latitude = Column(Float, nullable=False)
     longitude = Column(Float, nullable=False)
+    collection_id = Column(Integer, nullable=False)
