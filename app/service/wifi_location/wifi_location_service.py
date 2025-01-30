@@ -41,9 +41,9 @@ class WiFiLocationService:
         for i in range(0, max_collection_id + 1):
             location = next((loc for loc in locations if loc.collection_id == i), None)
             if location:
-                results.append(WiFiLocation.model_validate(location))
+                results.append((WiFiLocation.model_validate(location), i))
             else:
-                results.append(None)
+                results.append((None, i))
 
         return results
 
