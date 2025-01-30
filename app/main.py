@@ -22,6 +22,11 @@ async def lifespan(app: FastAPI):
     # wifi_service = WiFiLocationService(db)
     # wifi_service.reset_table()
 
+    # COLLECTION_ID のデータを全て削除
+    # db = next(get_db())
+    # wifi_service = WiFiLocationService(db)
+    # wifi_service.delete_wifi_locations_by_collection_id(0)
+
     with database.engine.connect():
         models.Base.metadata.create_all(bind=database.engine)
 

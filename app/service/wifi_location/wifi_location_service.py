@@ -12,7 +12,7 @@ class WiFiLocationService:
 
     def get_all_wifi_locations(self):
         """全ての WiFiLocation データを取得"""
-        locations = self.db.query(models.WiFiLocation).all()
+        locations = self.db.query(models.WiFiLocation).order_by(models.WiFiLocation.collection_id.asc()).all()
         return [WiFiLocation.model_validate(location) for location in locations]
 
     def get_all_wifi_locations_by_collection_id(self, collection_id: int):
@@ -102,7 +102,7 @@ class WiFiLocationService:
         log.i("Database: Created WiFiLocation table")
         self.db.commit()
 
-    def delete_wifi_locations(self, collection_id: int):
+    def delete_wifi_locations_by_collection_id(self, collection_id: int):
         """指定された collection_id に対応する WiFiLocation データを削除"""
         with self.db.begin():
             self.db.query(models.WiFiLocation).filter(
