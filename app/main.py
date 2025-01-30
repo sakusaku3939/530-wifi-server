@@ -11,7 +11,7 @@ from app.repository.database import get_db
 from app.service.mqtt.subscriber import MQTTSubscriber
 from app.service.wifi_location.wifi_location_service import WiFiLocationService
 
-DISTANCE_THRESHOLD = 30
+DISTANCE_THRESHOLD = 40
 
 
 @asynccontextmanager
